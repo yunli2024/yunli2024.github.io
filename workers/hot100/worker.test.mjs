@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 import { handle } from './worker.mjs';
+import { expireVisits } from './visits.mjs';
 
 const site = 'https://example.github.io/hot100/';
 const origin = new URL(site).origin;
@@ -12,16 +13,19 @@ const pkce = async text => Buffer.from(await crypto.subtle.digest('SHA-256', new
 function database() {
   const sqlite = new DatabaseSync(':memory:');
   sqlite.exec(readFileSync(new URL('./schema.sql', import.meta.url), 'utf8'));
+  sqlite.exec(readFileSync(new URL('./visits.sql', import.meta.url), 'utf8'));
   return {
     prepare(sql) {
       const statement = sqlite.prepare(sql);
-      return { bind(...values) {
-        return {
-          first: async () => statement.get(...values),
-          all: async () => ({ results: statement.all(...values) }),
-          run: () => ({ meta: { changes: Number(statement.run(...values).changes) } })
-        };
-      } };
+      const prepared = (values = []) => ({
+        bind: (...next) => prepared(next),
+        first: async () => statement.get(...values),
+        all: async () => ({ results: statement.all(...values) }),
+        run: () => statement.columns().length
+          ? { results: statement.all(...values), meta: { changes: 0 } }
+          : { results: [], meta: { changes: Number(statement.run(...values).changes) } }
+      });
+      return prepared();
     },
     async batch(statements) {
       sqlite.exec('BEGIN');
@@ -36,10 +40,11 @@ function database() {
 
 function fixture(fetchSource, overrides = {}) {
   const env = { DB: database(), SITE_URL: site, OWNER_GITHUB_ID: '42', GITHUB_CLIENT_ID: 'test-id', GITHUB_CLIENT_SECRET: 'test-secret', ...overrides };
-  return async function call(path, { token, body, cookie, requestOrigin = origin, userId = 42 } = {}) {
+  return async function call(path, { token, body, cookie, ip, requestOrigin = origin, userId = 42 } = {}) {
     const headers = new Headers({ Origin: requestOrigin });
     if (token) headers.set('Authorization', 'Bearer ' + token);
     if (cookie) headers.set('Cookie', cookie);
+    if (ip) headers.set('CF-Connecting-IP', ip);
     if (body) headers.set('Content-Type', 'application/json');
     const request = new Request(api + path, { headers, method: body ? 'POST' : 'GET', body: body ? JSON.stringify(body) : undefined });
     return handle(request, env, async (url, init) => {
@@ -222,4 +227,122 @@ test('source failures and incomplete descriptions remain retryable', async () =>
   source = sourceDocument;
   assert.equal((await call('/statements/1', { token })).status, 200);
   assert.equal(requests, 2);
+});
+
+function visitFixture(kvOverrides = {}) {
+  const db = database();
+  const kv = new Map();
+  const call = fixture(undefined, { DB: db, READER_SITE_URL: api + '/', VISIT_IPS: {
+    put: async (key, value, { expiration }) => { kv.set(key, { value, expiration }); },
+    delete: async key => { kv.delete(key); },
+    get: async keys => new Map(keys.map(key => {
+      const row = kv.get(key);
+      return [key, row && row.expiration > Date.now() / 1000 ? row.value : null];
+    })),
+    ...kvOverrides
+  } });
+  return { db, kv, call };
+}
+
+const newVisit = (browserId, page = '/') => ({ browserId, page, eventId: crypto.randomUUID() });
+
+test('a refresh and a language switch count three views for one browser; concurrent retries count once', async () => {
+  const { call, kv } = visitFixture();
+  const browser = crypto.randomUUID();
+  const event = newVisit(browser);
+  const ip = '203.0.113.24';
+  const record = body => call('/api/visits', { body, ip });
+  assert.deepEqual(await (await call('/api/visits')).json(), { visitors: 0 });
+  await Promise.all([record(event), record(event), record(event)]);
+  assert.equal(kv.size, 1);
+  await record(newVisit(browser));
+  assert.deepEqual(await (await record(newVisit(browser, '/zh/'))).json(), { visitors: 1 });
+  const token = await login(call);
+  const report = await (await call('/api/visits/report', { token })).json();
+  assert.deepEqual(report.total, { visitors: 1, views: 3, enViews: 2, zhViews: 1 });
+  assert.deepEqual(report.today, report.total);
+  assert.deepEqual(report.visits.map(v => [v.page, v.ip]), [['/zh/', ip], ['/', ip], ['/', ip]]);
+  await record(newVisit(crypto.randomUUID()));
+  assert.deepEqual(await (await call('/api/visits')).json(), { visitors: 2 });
+});
+
+test('visit details use the owner-only OAuth handoff; collection accepts only homepage paths and uses edge IP', async () => {
+  const { call } = visitFixture();
+  const event = newVisit(crypto.randomUUID());
+  const admin = api + '/visitors/';
+  assert.equal((await call('/api/visits/report')).status, 401);
+  assert.equal((await call('/api/visits/report', { token: 'a'.repeat(43) })).status, 401);
+  assert.equal((await handoff(call, 43, admin, api)).result.hash, '#loginError=owner');
+  const { result, verifier } = await handoff(call, 42, admin, api);
+  assert.equal(result.origin + result.pathname, admin);
+  const ticket = new URLSearchParams(result.hash.slice(1)).get('ticket');
+  const { token } = await (await call('/auth/exchange', { body: { ticket, verifier } })).json();
+  for (const body of [{ ...event, page: '/private?x=1' }, { ...event, eventId: '' }, { ...event, browserId: [event.browserId] }]) {
+    assert.equal((await call('/api/visits', { body })).status, 400);
+  }
+  assert.equal((await call('/api/visits', { body: event, requestOrigin: api })).status, 403);
+  assert.equal((await call('/api/visits', { body: { ...event, padding: 'x'.repeat(520) } })).status, 413);
+  const response = await call('/api/visits', { body: { ...event, ip: '192.0.2.88' }, ip: '2001:db8::42' });
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('Access-Control-Allow-Origin'), origin);
+  assert.deepEqual(await response.json(), { visitors: 1 });
+  const privateResponse = await call('/api/visits/report', { token });
+  assert.equal(privateResponse.headers.get('Cache-Control'), 'no-store');
+  assert.equal((await privateResponse.json()).visits[0].ip, '2001:db8::42');
+  await call('/logout', { token, body: {} });
+  assert.equal((await call('/api/visits/report', { token })).status, 401);
+});
+
+test('Beijing day boundary, seven-day IP expiry and cleanup preserve lifetime and daily aggregates', async t => {
+  const { call, db, kv } = visitFixture();
+  const start = Date.parse('2026-12-01T15:59:59Z');
+  let now = start;
+  t.mock.method(Date, 'now', () => now);
+  const token = await login(call);
+  const browser = crypto.randomUUID();
+  const record = () => call('/api/visits', { body: newVisit(browser), ip: '203.0.113.42' });
+  const report = async () => (await call('/api/visits/report', { token })).json();
+  await record(); now += 1000; await record();
+  assert.equal((await report()).today.views, 1);
+  assert.equal((await report()).today.visitors, 1);
+  assert.equal((await report()).total.visitors, 1);
+  assert.deepEqual([...kv.values()].map(v => v.expiration), [start / 1000 + 604800, now / 1000 + 604800]);
+  const d1Rows = await db.prepare('SELECT * FROM homepage_visits').all();
+  assert.ok(!JSON.stringify(d1Rows.results).includes('203.0.113.42'));
+  now = start + 604800000;
+  assert.equal((await report()).visits.length, 1);
+  await expireVisits(db);
+  assert.equal((await db.prepare('SELECT count(*) AS n FROM homepage_visits').first()).n, 1);
+  now += 1000;
+  await expireVisits(db);
+  assert.equal((await report()).visits.length, 0);
+  await record();
+  assert.equal((await report()).total.views, 3);
+  assert.equal((await report()).total.visitors, 1);
+});
+
+test('owner report uses a stable cursor while new visits arrive', async () => {
+  const { call } = visitFixture();
+  const token = await login(call);
+  const browser = crypto.randomUUID();
+  for (let i = 0; i < 43; i++) await call('/api/visits', { body: newVisit(browser), ip: '192.0.2.' + i });
+  const first = await (await call('/api/visits/report', { token })).json();
+  assert.equal(first.visits.length, 40);
+  await call('/api/visits', { body: newVisit(browser) });
+  const second = await (await call('/api/visits/report?before=' + first.next, { token })).json();
+  assert.deepEqual(second.visits.map(v => v.ip), ['192.0.2.2', '192.0.2.1', '192.0.2.0']);
+  assert.equal(second.next, null);
+  assert.equal((await call('/api/visits/report?before=bad', { token })).status, 400);
+});
+
+
+test('a KV write interruption preserves counts without reporting an unverified IP', async t => {
+  t.mock.method(console, 'warn', () => {});
+  const { call } = visitFixture({ put: async () => { throw new Error('KV unavailable'); } });
+  const event = newVisit(crypto.randomUUID());
+  assert.deepEqual(await (await call('/api/visits', { body: event, ip: '192.0.2.9' })).json(), { visitors: 1 });
+  const token = await login(call);
+  const report = await (await call('/api/visits/report', { token })).json();
+  assert.equal(report.total.views, 1);
+  assert.equal(report.visits[0].ip, null);
 });

@@ -1,525 +1,382 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <link rel="icon" href="favicon.ico?v=20261012-white-cloud" sizes="16x16 32x32 48x48">
-  <link rel="icon" href="source/favicon.svg?v=20261012-white-cloud" type="image/svg+xml" sizes="any">
-  <title>Yunli — Home</title>
-  <meta name="description" content="Yunli’s personal website—notes on learning, research, projects, and everyday life.">
-  <style>
-    :root{
-      --bg1: #071026;
-      --bg2: #061027;
-      --surface: #071026;
-      --text: #e6eef8;
-      --muted: #94a3b8;
-      --accent: #60a5fa;
-      --card-border: rgba(255,255,255,0.03);
-    }
-    *{box-sizing:border-box}
-    body{margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,'Helvetica Neue',Arial;background:linear-gradient(180deg,var(--bg1),var(--bg2));color:var(--text);transition:background-color .25s,color .25s}
-    .site{min-height:100vh;display:flex;flex-direction:column}
-    header{display:flex;align-items:center;justify-content:space-between;padding:18px 28px}
-    .brand{font-weight:700;font-size:26px}
-    nav{display:flex;gap:12px;align-items:center}
-    nav a{color:var(--muted);text-decoration:none;padding:8px 10px;border-radius:8px}
-    nav a.primary{background:linear-gradient(180deg,var(--accent),#3b82f6);color:#fff}
-    .hero{max-width:960px;margin:48px auto;padding:28px;background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);border-radius:12px;border:1px solid rgba(255,255,255,0.03)}
-    .hero h1{margin:0 0 8px;font-size:32px}
-    .hero p{margin:0;color:var(--muted)}
-    .menu-btn{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted);padding:8px 10px;border-radius:8px;cursor:pointer;transition:color .18s,border-color .18s,background-color .18s}
-    .nav-links{display:flex;gap:12px;align-items:center}
-    .nav-links a{color:var(--muted);text-decoration:none;padding:8px 10px;border-radius:8px}
-    .nav-links a.primary{background:linear-gradient(180deg,var(--accent),#3b82f6);color:#fff}
-    section{max-width:960px;margin:20px auto;padding:0 18px}
-    footer{padding:28px;text-align:center;color:var(--muted)}
-    @media(max-width:720px){.hero h1{font-size:22px}}
-
-    /* Light theme overrides (uses the .light flag on body) */
-    body.light,
-    html[data-theme="light"] body{
-      --bg1:#f5f7fb;--bg2:#ffffff;--surface:#ffffff;--text:#0b1220;--muted:#6b7280;--accent:#2563eb;--card-border:rgba(2,6,23,0.06)
-    }
-    .hero, .site, section, footer{transition:background-color .2s,border-color .18s,color .18s}
-    @keyframes popInUp {
-      0% {opacity:0; transform:translateY(24px) scale(0.98)}
-      60% {opacity:1; transform:translateY(-4px) scale(1.01)}
-      100% {opacity:1; transform:translateY(0) scale(1)}
-    }
-    .preload .cards-grid .hero{
-      opacity:0;
-      transform:translateY(24px) scale(0.98);
-    }
-    .reveal .cards-grid .hero{
-      opacity:0;
-      animation: popInUp 1200ms ease-out forwards;
-    }
-    .reveal .cards-grid .hero:nth-child(1){animation-delay:140ms}
-    .reveal .cards-grid .hero:nth-child(2){animation-delay:320ms}
-    .reveal .cards-grid .hero:nth-child(3){animation-delay:500ms}
-    .reveal .cards-grid .hero:nth-child(4){animation-delay:680ms}
-    /* 背景层：图片（虚化）与渐变分层，图片位于更下方以避免影响文字 */
-    .bg-image{position:fixed;inset:0;background-image:url("source/index_bg_image.png");background-size:cover;background-position:center;background-repeat:no-repeat;filter:blur(10px);transform:scale(1.03);z-index:-2;pointer-events:none}
-    /* 背景与玻璃卡片样式 (渐变叠加在图片之上) */
-    .bg{position:fixed;inset:0;background-size:cover;background-position:center;background-repeat:no-repeat;background:radial-gradient(1200px 600px at 20% 10%, rgba(96,165,250,.18), transparent 60%),radial-gradient(900px 500px at 70% 30%, rgba(167,139,250,.14), transparent 55%),linear-gradient(180deg, rgba(7,16,38,0.52), rgba(6,16,39,0.6));z-index:-1;pointer-events:none}
-    .glass-card{max-width:960px;margin:32px auto;padding:20px 22px;border-radius:14px;background-color:rgba(255,255,255,0.12);-webkit-backdrop-filter:blur(16px) saturate(180%);backdrop-filter:blur(16px) saturate(180%);border:1px solid rgba(255,255,255,0.20);box-shadow:0 12px 30px rgba(2,6,23,0.35);color:var(--text);will-change:backdrop-filter;transform:translateZ(0)}
-    @media (max-width:768px) and (hover:none){.glass-card{-webkit-backdrop-filter:blur(8px) saturate(160%);backdrop-filter:blur(8px) saturate(160%);background-color:rgba(255,255,255,0.16)}}
-    @media (prefers-reduced-transparency: reduce){.glass-card{-webkit-backdrop-filter:none;backdrop-filter:none;background-color:rgba(255,255,255,0.92);color:#0b1220}}
-    /* 进阶支持：只有支持 backdrop-filter 时启用虚化效果 */
-    .glass-card{background-color:rgba(255,255,255,0.85);color:#0b1220}
-    @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))){.glass-card{background-color:rgba(255,255,255,0.12);color:var(--text);-webkit-backdrop-filter:blur(16px) saturate(180%);backdrop-filter:blur(16px) saturate(180%)}}
-  </style>
-  <script src="source/site-preferences.js?v=20260902"></script>
-<link rel="stylesheet" href="source/ui-polish.css?v=20261012-2">
-  <script>
-    window.PAGE_I18N = {
-      en: {
-        'meta.title': 'Yunli — Home',
-        'meta.description': 'Yunli’s personal website—notes on learning, research, projects, and everyday life.',
-        'home.greeting': 'Hi, I’m Yunli',
-        'home.subtitle': 'Computer Science undergraduate at SUSTech · 2024 cohort',
-        'home.about.title': 'Explore',
-        'home.about.copy': 'Use the navigation above to find something you like.',
-        'home.about.blog': 'Course notes, learning, and everyday life.',
-        'home.about.projects': 'Course projects and small experiments.',
-        'home.about.profile': 'Background, interests, and a little more.',
-        'home.news.title': 'News',
-        'home.news.scholarships': 'Awarded the National Scholarship and BYD Scholarship (11 out of ~2,500 students). 🎉',
-        'home.news.nus': 'Attended the School of Computing Summer Workshop at the National University of Singapore.',
-        'home.news.launch': 'Launched this personal website. 🎉',
-        'home.news.lab': 'Joined SUSTech’s Department of Computer Science and Engineering and began studying in Professor Jianguo Zhang’s research group.',
-        'home.news.sustech': 'Began my undergraduate studies at SUSTech.',
-        'home.contact.title': 'Get in Touch',
-        'home.contact.email': 'Have a question or want to collaborate? Email me at:',
-        'home.contact.github': 'You can also find me on <a href="https://github.com/yunli2024" style="color:var(--accent)">GitHub</a>.',
-        'home.stats.title': 'Statistics',
-        'home.stats.note': 'Calculated from all Markdown posts.',
-        'home.stats.active': 'Active Days',
-        'home.stats.updated': 'Last Updated',
-        'home.stats.characters': 'Total Characters',
-        'home.github.title': 'GitHub Activity',
-        'home.github.kicker': 'Public profile',
-        'home.github.repositories': 'Public Repositories',
-        'home.github.followers': 'Followers',
-        'home.github.contributions': 'Contributions · last year',
-        'home.github.stars': 'Stars on public repositories',
-        'home.github.activity': 'Contribution calendar',
-        'home.github.source': 'GitHub public data',
-        'home.github.loading': 'Connecting to GitHub…',
-        'home.github.unavailable': 'GitHub data is temporarily unavailable.',
-        'home.github.partial': 'Some live GitHub details are temporarily unavailable.',
-        'home.github.cached': 'Showing the most recently saved public data.',
-        'home.github.profile': 'Open GitHub',
-        'home.github.avatarAlt': 'GitHub avatar for yunli2024',
-        'home.github.heatmapLabel': 'GitHub contribution activity for the last year',
-        'home.github.heatmapWithTotal': '{count} GitHub contributions in the last year',
-        'home.github.day': '{date} · {count} contributions',
-        'home.footer': '© Yunli · Home'
-      },
-      zh: {
-        'meta.title': '云离 — 首页',
-        'meta.description': '云离的个人主页',
-        'home.greeting': '你好，我是云离',
-        'home.subtitle': '南方科技大学 2024 级本科生',
-        'home.about.title': '随便逛逛',
-        'home.about.copy': '从上方的导航出发，找点感兴趣的内容。',
-        'home.about.blog': '课程笔记、学习记录与日常碎片。',
-        'home.about.projects': '课程项目与动手做的小作品。',
-        'home.about.profile': '个人经历、兴趣爱好，还有一些其他的事。',
-        'home.news.title': '新闻',
-        'home.news.scholarships': '获得国家奖学金和比亚迪奖学金（11 / 约 2,500 人）。🎉',
-        'home.news.nus': '前往新加坡国立大学计算机学院参加暑期工作坊（Summer Workshop）。',
-        'home.news.launch': '创建这个个人网站。🎉',
-        'home.news.lab': '进入南方科技大学计算机科学与工程系，并在张建国教授课题组学习。',
-        'home.news.sustech': '进入南方科技大学就读。',
-        'home.contact.title': '联系我',
-        'home.contact.email': '有问题或合作请发邮件：',
-        'home.contact.github': '也可以在 <a href="https://github.com/yunli2024" style="color:var(--accent)">GitHub</a> 找到我。',
-        'home.stats.title': '统计量',
-        'home.stats.note': '来自所有的 Markdown 文章。',
-        'home.stats.active': '活跃天数',
-        'home.stats.updated': '上次更新时间',
-        'home.stats.characters': '总字数',
-        'home.github.title': 'GitHub 动态',
-        'home.github.kicker': '公开资料',
-        'home.github.repositories': '公开仓库',
-        'home.github.followers': '关注者',
-        'home.github.contributions': '近一年贡献',
-        'home.github.stars': '公开仓库获赞',
-        'home.github.activity': '贡献日历',
-        'home.github.source': 'GitHub 公开数据',
-        'home.github.loading': '正在连接 GitHub…',
-        'home.github.unavailable': 'GitHub 数据暂时不可用',
-        'home.github.partial': '部分 GitHub 实时数据暂时无法读取',
-        'home.github.cached': '当前显示最近保存的公开数据',
-        'home.github.profile': '打开 GitHub',
-        'home.github.avatarAlt': 'yunli2024 的 GitHub 头像',
-        'home.github.heatmapLabel': '近一年的 GitHub 贡献日历',
-        'home.github.heatmapWithTotal': '近一年共有 {count} 次 GitHub 贡献',
-        'home.github.day': '{date} · {count} 次贡献',
-        'home.footer': '© 云离 · 首页'
-      }
-    };
-  </script>
-  <script src="source/site-ui.js?v=20261012-1" defer></script>
-  <script src="source/typewriter.js?v=20260902-2" defer></script>
-</head>
-<body class="preload page-home">
-  <div class="bg"></div>
-  <div class="site">
-    <header>
-      <a href="./" class="brand" aria-current="page" data-i18n="brand.name">Yunli</a>
-      <div class="header-actions">
-        <nav class="nav-links" aria-label="Main navigation" data-i18n-aria-label="nav.label">
-          <a href="blog.html" data-i18n="nav.blog">Blog</a>
-          <a href="projects.html" data-i18n="nav.projects">Projects</a>
-          <a href="about.html" data-i18n="nav.about">About</a>
-        </nav>
-        <div class="utility-switches">
-        <button id="languageSwitch" class="cute-switch language-switch" type="button" data-language-toggle data-state="en" role="switch" aria-checked="false" aria-label="Chinese interface" data-i18n-aria-label="controls.language.label" title="Switch to Chinese" data-i18n-title="controls.language.action">
-          <span class="switch-track" aria-hidden="true">
-            <span class="switch-option switch-option-left">EN</span>
-            <span class="switch-option switch-option-right">中</span>
-            <span class="switch-thumb"></span>
-          </span>
-        </button>
-        <button id="themeSwitch" class="cute-switch theme-switch" type="button" data-theme-toggle data-state="dark" role="switch" aria-checked="true" aria-label="Dark mode" data-i18n-aria-label="controls.theme.label" title="Switch to light theme" data-i18n-title="controls.theme.toLight">
-          <span class="switch-track" aria-hidden="true">
-            <span class="switch-option switch-option-left">☀️</span>
-            <span class="switch-option switch-option-right">🌙</span>
-            <span class="switch-thumb"></span>
-          </span>
-        </button>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Yunzang Li · Academic Homepage</title>
+    <meta
+      name="description"
+      content="Academic homepage of Yunzang Li, a computer science undergraduate at SUSTech."
+    />
+    <meta property="og:type" content="profile" />
+    <meta property="og:title" content="Yunzang Li · 李允臧" />
+    <meta
+      property="og:description"
+      content="Academic homepage of Yunzang Li, a computer science undergraduate at SUSTech."
+    />
+    <meta property="og:url" content="https://yunli2024.github.io/" />
+    <link rel="canonical" href="https://yunli2024.github.io/" />
+    <link rel="alternate" hreflang="en" href="https://yunli2024.github.io/" />
+    <link rel="alternate" hreflang="zh-Hans" href="https://yunli2024.github.io/zh/" />
+    <link rel="alternate" hreflang="x-default" href="https://yunli2024.github.io/" />
+    <link rel="icon" href="academic/images/sustech.png" type="image/png" />
+    <link rel="stylesheet" href="academic/css/acad-homepage.css" />
+    <link rel="stylesheet" href="academic/css/site.css" />
+    <script defer src="academic/navigation.js"></script>
+    <script defer src="source/homepage-visits.js"></script>
+  </head>
+  <body id="top">
+    <a class="skip-link" href="#content">Skip to content</a>
+    <header class="masthead">
+      <div class="masthead__inner-wrap">
+        <div class="masthead__menu">
+          <nav class="greedy-nav" aria-label="Navigation">
+            <a class="site-home" href="#top">Homepage</a>
+            <ul class="visible-links">
+              <li class="masthead__menu-item"><a href="#education">Education</a></li>
+              <li class="masthead__menu-item"><a href="#research">Research</a></li>
+              <li class="masthead__menu-item"><a href="#projects">Projects</a></li>
+              <li class="masthead__menu-item"><a href="#honors">Honors</a></li>
+            </ul>
+            <div class="nav-tools">
+              <a class="language-link" lang="zh-Hans" hreflang="zh-Hans" href="zh/index.html">中文</a>
+              <a href="old-website/index.html" lang="en">old-website</a>
+            </div>
+          </nav>
         </div>
       </div>
     </header>
-
-    <main>
-      <style>
-        /* 四块卡片改为每块占一行（1 列），保持响应式 */
-        .cards-grid{max-width:960px;margin:32px auto;display:grid;grid-template-columns:1fr;gap:18px;padding:0}
-        .cards-grid .hero{margin:0;padding:28px;min-height:140px;border-radius:12px;border:1px solid rgba(255,255,255,0.03);background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent)}
-        .cards-grid .hero h1{font-size:32px;margin-bottom:8px}
-        /* 首块标题使用花体字体与渐变色，突出显示 */
-        .cards-grid .hero:first-child h1{font-family:'Playfair Display',serif;font-size:44px;line-height:1.05;margin-bottom:6px;background:linear-gradient(90deg,#60a5fa,#a78bfa);-webkit-background-clip:text;color:transparent}
-        .cards-grid .hero:first-child p{color:rgba(255,255,255,0.9)}
-      </style>
-
-      <section class="glass-card">
-      <div class="cards-grid">
-        <article class="hero profile-hero">
-          <div class="profile-copy">
-            <h1 class="typewriter-line" data-typewriter data-typewriter-speed="88" data-typewriter-start="360" data-i18n="home.greeting">Hi, I’m Yunli</h1>
-            <p class="typewriter-line" data-typewriter data-typewriter-speed="54" data-i18n="home.subtitle">Computer Science undergraduate at SUSTech · 2024 cohort</p>
+    <main id="main">
+      <aside class="sidebar sticky" aria-label="Profile">
+        <div class="profile_box" itemscope itemtype="https://schema.org/Person">
+          <div class="author__avatar">
+            <img
+              src="academic/images/yunzang-li.webp"
+              alt="Portrait of Yunzang Li"
+              width="512"
+              height="512"
+            />
           </div>
-        </article>
-
-        <article class="hero home-about">
-          <h2 data-i18n="home.about.title">Explore</h2>
-          <p data-i18n="home.about.copy">Use the navigation above to find something you like.</p>
-          <div class="home-guide-list">
-            <a href="blog.html">
-              <strong data-i18n="nav.blog">Blog</strong>
-              <span data-i18n="home.about.blog">Course notes, learning, and everyday life.</span>
-              <span class="home-guide-arrow" aria-hidden="true">↗</span>
-            </a>
-            <a href="projects.html">
-              <strong data-i18n="nav.projects">Projects</strong>
-              <span data-i18n="home.about.projects">Course projects and small experiments.</span>
-              <span class="home-guide-arrow" aria-hidden="true">↗</span>
-            </a>
-            <a href="about.html">
-              <strong data-i18n="nav.about">About</strong>
-              <span data-i18n="home.about.profile">Background, interests, and a little more.</span>
-              <span class="home-guide-arrow" aria-hidden="true">↗</span>
-            </a>
+          <div class="author__content">
+            <h1 class="author__name" itemprop="name">
+              Yunzang Li<span class="other-name" itemprop="alternateName" lang="zh-Hans">李允臧</span>
+            </h1>
+            <p class="author__bio">
+              Computer Science Undergraduate<br /><span itemprop="affiliation"
+                >Southern University of Science and Technology</span
+              >
+            </p>
           </div>
-        </article>
-
-        <section class="home-news" aria-labelledby="home-news-title">
-          <div class="home-news-heading">
-            <h2 id="home-news-title" data-i18n="home.news.title">News</h2>
+          <div class="author__urls-wrapper">
+            <ul class="author__urls social-icons">
+              <li class="unit">
+                <i class="fas fa-university fa-fw" aria-hidden="true"></i
+                ><a href="https://cse.sustech.edu.cn/en/">Dept. of Computer Science and Engineering</a>
+              </li>
+              <li class="location"><i class="fas fa-map-marker-alt fa-fw" aria-hidden="true"></i>Shenzhen, China</li>
+              <li>
+                <i class="fas fa-envelope fa-fw" aria-hidden="true"></i
+                ><a href="mailto:12410922@mail.sustech.edu.cn">12410922@mail.sustech.edu.cn</a>
+              </li>
+              <li>
+                <i class="fab fa-github fa-fw" aria-hidden="true"></i><a href="https://github.com/yunli2024">GitHub</a>
+              </li>
+            </ul>
           </div>
-          <div class="home-news-list">
-            <article class="home-news-item">
-              <time datetime="2026-10">2026 / 10</time>
-              <p data-i18n="home.news.scholarships">Awarded the National Scholarship and BYD Scholarship (11 out of ~2,500 students). 🎉</p>
-            </article>
-            <article class="home-news-item">
-              <time datetime="2026-07">2026 / 07</time>
-              <p data-i18n="home.news.nus">Attended the School of Computing Summer Workshop at the National University of Singapore.</p>
-            </article>
-            <article class="home-news-item">
-              <time datetime="2026-01">2026 / 01</time>
-              <p data-i18n="home.news.launch">Launched this personal website. 🎉</p>
-            </article>
-            <article class="home-news-item">
-              <time datetime="2025-06">2025 / 06</time>
-              <p data-i18n="home.news.lab">Joined SUSTech’s Department of Computer Science and Engineering and began studying in Professor Jianguo Zhang’s research group.</p>
-            </article>
-            <article class="home-news-item">
-              <time datetime="2024-08">2024 / 08</time>
-              <p data-i18n="home.news.sustech">Began my undergraduate studies at SUSTech.</p>
-            </article>
-          </div>
-        </section>
+        </div>
+      </aside>
+      <article class="page" id="content" tabindex="-1">
+        <div class="page__inner-wrap">
+          <header class="cv-heading">
+            <h1>Yunzang Li <span lang="zh-Hans">李允臧</span></h1>
+            <p>Public academic CV · Southern University of Science and Technology · Shenzhen, China</p>
+            <p>
+              <a href="mailto:12410922@mail.sustech.edu.cn">12410922@mail.sustech.edu.cn</a> ·
+              <a href="https://yunli2024.github.io/">yunli2024.github.io</a> ·
+              <a href="https://github.com/yunli2024">github.com/yunli2024</a>
+            </p>
+          </header>
+          <div class="page__content">
+            <section class="academic-section" id="about" aria-labelledby="about-title">
+              <h2 id="about-title">About me</h2>
+              <p>
+                I study computer science at the
+                <a href="https://www.sustech.edu.cn/en/">Southern University of Science and Technology</a> (SUSTech) in
+                Shenzhen, supervised by
+                <a href="https://www.sustech.edu.cn/en/faculties/zhangjianguo.html">Prof. Jianguo Zhang</a> on computer vision and generative models.
+              </p>
 
-        <article class="hero home-contact">
-          <h2 data-i18n="home.contact.title">Get in Touch</h2>
-          <p><span data-i18n="home.contact.email">Have a question or want to collaborate? Email me at:</span> <a href="mailto:12410922@mail.sustech.edu.cn" style="color:var(--accent)">12410922@mail.sustech.edu.cn</a></p>
-          <p style="margin-top:8px" data-i18n-html="home.contact.github">You can also find me on <a href="https://github.com/yunli2024" style="color:var(--accent)">GitHub</a>.</p>
-        </article>
+              <p class="screen-detail">
+                I expect to graduate in June 2028 and hope to begin a PhD in computer science that fall.
+              </p>
 
-        <article class="hero home-statistics">
-          <h2 data-i18n="home.stats.title">Statistics</h2>
-          <p style="color:var(--muted)" data-i18n="home.stats.note">Calculated from all Markdown posts.</p>
-          <div class="writing-stats">
-            <div class="writing-stat">
-              <div style="color:var(--muted);font-size:12px" data-i18n="home.stats.active">Active Days</div>
-              <div id="stat-active-days" style="font-size:20px;font-weight:700">—</div>
-            </div>
-            <div class="writing-stat">
-              <div style="color:var(--muted);font-size:12px" data-i18n="home.stats.updated">Last Updated</div>
-              <div id="stat-last-update" style="font-size:20px;font-weight:700">—</div>
-            </div>
-            <div class="writing-stat">
-              <div style="color:var(--muted);font-size:12px" data-i18n="home.stats.characters">Total Characters</div>
-              <div id="stat-total-words" style="font-size:20px;font-weight:700">—</div>
-            </div>
-          </div>
+              <h3 class="screen-detail internship-heading">Seeking a research internship！</h3>
+              <p class="screen-detail">
 
-          <section class="github-panel" aria-labelledby="github-panel-title">
-            <div class="github-profile-head">
-              <a class="github-identity" href="https://github.com/yunli2024" target="_blank" rel="noopener">
-                <img id="githubAvatar" class="github-avatar" src="https://avatars.githubusercontent.com/u/189206900?v=4" width="52" height="52" alt="GitHub avatar for yunli2024" data-i18n-alt="home.github.avatarAlt" decoding="async">
-                <span class="github-identity-copy">
-                  <small data-i18n="home.github.kicker">Public profile</small>
-                  <strong id="github-panel-title">@yunli2024</strong>
-                  <span id="githubLocation">Shenzhen, China</span>
-                </span>
-              </a>
-              <a class="github-profile-link" href="https://github.com/yunli2024" target="_blank" rel="noopener" data-i18n="home.github.profile">Open GitHub</a>
-            </div>
-            <div class="github-metrics">
-              <div><strong id="githubContributions">—</strong><span data-i18n="home.github.contributions">Contributions · last year</span></div>
-              <div><strong id="githubRepos">—</strong><span data-i18n="home.github.repositories">Public Repositories</span></div>
-              <div><strong id="githubFollowers">—</strong><span data-i18n="home.github.followers">Followers</span></div>
-              <div><strong id="githubStars">—</strong><span data-i18n="home.github.stars">Stars on public repositories</span></div>
-            </div>
-            <div class="github-activity-head">
-              <div>
-                <strong data-i18n="home.github.activity">Contribution calendar</strong>
-                <span id="githubStatus" aria-live="polite" data-i18n="home.github.loading">Connecting to GitHub…</span>
+                I'm currently looking for research internship opportunities in generative vision and multimodal learning. I'm really enthusiastic about exploring agentic systems and large language models. Please <a href="mailto:12410922@mail.sustech.edu.cn">drop me an email</a> if you are interested!
+              </p>
+            </section>
+
+            <section class="academic-section" id="education" aria-labelledby="education-title">
+              <h2 id="education-title">Education</h2>
+              <div class="education-entry">
+                <div class="education-overview">
+                  <img class="school-logo" src="academic/images/sustech.png" width="232" height="232" alt="" />
+                  <div>
+                    <div class="dated-heading">
+                      <h3><a href="https://www.sustech.edu.cn/en/">Southern University of Science and Technology</a></h3>
+                      <span class="date">Aug 2024 – Jun 2028 (expected)</span>
+                    </div>
+                    <p>B.Eng. in Computer Science and Technology</p>
+                    <p class="academic-marks"><strong>Top 2% GPA</strong></p>
+                  </div>
+                </div>
+
+                <p class="print-courses">
+                  Selected marks include 100/100 in Computer Organization and 99/100 in Computer Networks, Discrete
+                  Mathematics, Data Structures and Algorithm Analysis, and Algorithm Design and Analysis.
+                </p>
+                <details class="coursework">
+                  <summary>Selected coursework and marks</summary>
+                  <table aria-label="Selected coursework and marks">
+                    <thead>
+                      <tr>
+                        <th scope="col">Course</th>
+                        <th scope="col">Mark / 100</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <th scope="row">Computer Organization</th>
+                        <td>100</td>
+                      </tr>
+                      <tr>
+                        <th scope="row">Computer Networks</th>
+                        <td>99</td>
+                      </tr>
+                      <tr>
+                        <th scope="row">Discrete Mathematics</th>
+                        <td>99</td>
+                      </tr>
+                      <tr>
+                        <th scope="row">Data Structures and Algorithm Analysis</th>
+                        <td>99</td>
+                      </tr>
+                      <tr>
+                        <th scope="row">Algorithm Design and Analysis</th>
+                        <td>99</td>
+                      </tr>
+                      <tr>
+                        <th scope="row">Introduction to Computer Programming</th>
+                        <td>98</td>
+                      </tr>
+                      <tr>
+                        <th scope="row">Calculus II</th>
+                        <td>96</td>
+                      </tr>
+                      <tr>
+                        <th scope="row">Probability and Statistics for Engineering</th>
+                        <td>96</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </details>
               </div>
-              <span class="github-source-badge" data-i18n="home.github.source">GitHub public data</span>
-            </div>
-            <div class="github-calendar-shell">
-              <div id="githubHeatmap" class="github-heatmap" role="img" aria-label="GitHub contribution activity for the last year" data-i18n-aria-label="home.github.heatmapLabel"></div>
-            </div>
-          </section>
-        </article>
-      </div>
-      </section>
+              <div class="education-entry">
+                <div class="education-overview">
+                  <img class="school-logo" src="academic/images/nus.png" width="300" height="137" alt="" />
+                  <div>
+                    <div class="dated-heading">
+                      <h3><a href="https://www.comp.nus.edu.sg/">National University of Singapore</a></h3>
+                      <span class="date">May 2026 – Jul 2026</span>
+                    </div>
+                    <p>Visiting student, School of Computing Summer Workshop.</p>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="academic-section" id="research" aria-labelledby="research-title">
+              <h2 id="research-title">Research</h2>
+              <article class="paper-box">
+                <div class="paper-box-text">
+                  <h3>ScribErase</h3>
+                  <p class="work-subtitle">From Scribbles to Removal: Progressive Object Erasure via Latent Rollouts</p>
+                  <p class="meta">Co-first author · CVPR 2027 under review</p>
+                  <p class="resource-links">
+                    <a href="https://drive.google.com/file/d/1ka7drMZ8eykwv1jadH9B9nkZeGYOLhWw/view">Paper (PDF)</a>
+                  </p>
+                  <p>
+                    Image-based object removal models typically need a precise mask. ScribErase infers an object’s
+                    full extent from a rough scribble and uses a two-stage latent rollout to erase the object and
+                    restore the background. On SGORBench, our benchmark of real users’ scribbles, ScribErase
+                    outperforms the baselines and handles strokes that miss part of the object or extend beyond its boundary.
+                  </p>
+                  <p>
+                    My <strong>contribution</strong> lies on both the design and evaluation sides of ScribErase.
+                    I helped frame the research question, co-designed the two-stage rollout, and ran the main
+                    evaluation on SGORBench. I tested robustness to sparse scribbles and used ablation experiments
+                    to assess how intermediate supervision affects removal quality. I also conducted a blinded
+                    user study with 60 participants and wrote parts of the paper.
+                  </p>
+                  <details class="paper-abstract screen-detail">
+                    <summary>Full abstract</summary>
+                    <p>
+                      Object removal aims to remove target objects and recover the background they occlude. Whereas
+                      users may provide only sparse scribbles in practice, existing methods based on image models
+                      typically require an accurate object mask as input and struggle to adapt to scribble input
+                      after fine-tuning. We identify this as an endpoint prediction bottleneck: image models must
+                      directly translate sparse user intent into a complete object-free image, without explicitly
+                      modeling the intermediate process of object corruption and background restoration or explicitly
+                      inferring user intent. To address this challenge, we present <strong>ScribErase</strong>, the
+                      first framework for scribble-guided object removal. ScribErase infers the full extent of the
+                      intended object and employs a structured latent rollout with two consecutive stages:
+                      progressively corrupting the target object and gradually restoring the background content
+                      occluded by it. We also introduce <strong>SGORBench</strong>, a benchmark annotated by real
+                      users to evaluate model ability to understand realistic user scribbles for object removal.
+                      Experiments demonstrate that ScribErase achieves state-of-the-art performance on SGORBench,
+                      with strong removal quality and improved robustness to incomplete and over-extended scribbles.
+                    </p>
+                  </details>
+                </div>
+                <figure class="method-overview screen-detail" id="scriberase-overview">
+                  <a href="academic/images/scriberase-overview.webp" aria-label="View the full-size ScribErase method diagram">
+                    <img
+                      src="academic/images/scriberase-overview-1280.webp"
+                      srcset="academic/images/scriberase-overview-1280.webp 1280w, academic/images/scriberase-overview.webp 2560w"
+                      sizes="(max-width: 43em) calc(100vw - 2rem), (max-width: 71em) 72vw, 51.5rem"
+                      width="1280"
+                      height="845"
+                      loading="lazy"
+                      decoding="async"
+                      alt="Diagram of ScribErase showing how the training rollout is constructed and how the diffusion model predicts the removal mask and intermediate frames from an image and a scribble."
+                    />
+                  </a>
+                  <figcaption>
+                    Overview of ScribErase. <strong>Top left:</strong> Comparison between conventional
+                    endpoint prediction and our structured rollout supervision. While FLUX directly predicts the
+                    final result, our Wan2.1-based approach introduces intermediate supervision to progressively
+                    model object corruption and background restoration. <strong>Bottom left:</strong> Rollout
+                    construction, illustrating intermediate latent supervision for progressive object removal.
+                    <strong>Top middle:</strong> Training and inference pipeline, illustrating how the diffusion
+                    model learns from the structured rollout and generates the final removal result.
+                    <strong>Right:</strong> Legend of the latent components used in our framework.
+                  </figcaption>
+                </figure>
+              </article>
+            </section>
+
+            <section class="academic-section" id="projects" aria-labelledby="projects-title">
+              <h2 id="projects-title">Selected projects</h2>
+              <article class="project-entry">
+                <h3>
+                  <a href="https://github.com/yunli2024/NUS_SOC_Visual_Computing_Project_26Summer"
+                    >Real-Time Facial and Body Keypoint Analysis</a
+                  >
+                </h3>
+                <p class="meta">NUS School of Computing · Summer 2026</p>
+                <p>
+                An end-to-end visual computing suite that turns webcam and video keypoints into facial-expression effects,
+                reaction-lag-aware dance scoring, and gesture-controlled gameplay.
+
+                </p>
+                <p class="resource-links">
+                  <a href="https://github.com/yunli2024/NUS_SOC_Visual_Computing_Project_26Summer">Project Repo</a>
+
+
+                </p>
+              </article>
+              <article class="project-entry">
+                <h3>
+                  <a href="https://github.com/yunli2024/SUSTech_course_projects">SUSTech Course Projects</a>
+                </h3>
+                <p class="meta">SUSTech · Spring 2025 – Spring 2026</p>
+                <p>
+                  A collection of six projects in hardware, networking, databases, and Java programming,
+                  from a single-cycle RISC-V processor to a Klotski sliding-block puzzle game.
+                </p>
+                <p class="resource-links">
+                  <a href="https://github.com/yunli2024/SUSTech_course_projects">Project Repo</a>
+                </p>
+              </article>
+            </section>
+
+            <section class="academic-section" id="honors" aria-labelledby="honors-title">
+              <h2 id="honors-title">Honors and awards</h2>
+              <dl class="honors-list">
+                <div>
+                  <dt>2025–26</dt>
+                  <dd>
+                    <ul>
+                      <li><strong>National Scholarship of China</strong> (top 0.5% of students)</li>
+                      <li>BYD Scholarship (top 1% of students)</li>
+                      <li>Guo Xie Birong Scholarship (top 1% of students)</li>
+                      <li>
+                        First Prize, SUSTech scholarship
+                      </li>
+                      <li>
+                        SUSTech Outstanding Student Award
+                      </li>
+                    </ul>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Dec 2025</dt>
+                  <dd>
+                    <ul>
+                      <li>Second Prize, SUSTech Algorithm Programming Contest</li>
+                    </ul>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Sep 2025</dt>
+                  <dd>
+                    <ul>
+                      <li>
+                          Third Prize, Undergraduate Mathematical Contest in
+                          Modeling(CUMCM)
+                      </li>
+                    </ul>
+                  </dd>
+                </div>
+                <div>
+                  <dt>2024–25</dt>
+                  <dd>
+                    <ul>
+                      <li>SUSTech Outstanding Student Award</li>
+                      <li>Second Prize, SUSTech scholarship</li>
+                    </ul>
+                  </dd>
+                </div>
+              </dl>
+            </section>
+
+            <section class="academic-section" id="skills" aria-labelledby="skills-title">
+              <h2 id="skills-title">Technical skills and languages</h2>
+              <h3>Skills</h3>
+              <p>
+                Familiar with Python, Java, C++ programming, and tools like Linux command line, Git, LaTeX and  PostgreSQL. Especially I have experience with PyTorch for computer vision and deep learning tasks. Moreover, I am proficient in using LLMs(ChatGPT, Claude, Gemini) to assist in programming and research tasks.
+              </p>
+              <h3>Languages</h3>
+              <p>Native Chinese.</p>
+              <p>
+                Proficient in English. 522 on CET-6 and 556 on CET-4.</p>
+              <p class="full-cv"> Please
+                <a href="mailto:12410922@mail.sustech.edu.cn">email me</a> for my full CV or transcript.
+              </p>
+            </section>
+          </div>
+          <footer class="page-footer">
+            <span>Yunzang Li · December 2026</span>
+            <details class="visitor-stats" hidden>
+              <summary>Visitors <span data-visitor-count title="Count unavailable">—</span></summary>
+              <p>A random ID in this browser counts visits across both homepages. The site owner can view
+                the page, time and public IP address of each visit for seven days. Aggregate counts are kept.</p>
+            </details>
+            <span>Template · <a href="https://github.com/RayeRen/acad-homepage.github.io">AcadHomepage</a></span>
+          </footer>
+        </div>
+      </article>
     </main>
-
-    <footer>
-      <span data-i18n="home.footer">© Yunli · Home</span>
-    </footer>
-  </div>
-
-  <script>
-    function typeTerminalValue(element, value){
-      if(!element) return;
-      const finalValue = String(value);
-      element.setAttribute('aria-label', finalValue);
-      element.textContent = finalValue;
-    }
-
-    async function loadBlogStats(){
-      const activeEl = document.getElementById('stat-active-days');
-      const lastEl = document.getElementById('stat-last-update');
-      const totalEl = document.getElementById('stat-total-words');
-      try{
-        const res = await fetch('posts/index.json');
-        if(!res.ok) throw new Error('index.json not found');
-        const idx = await res.json();
-        if(!Array.isArray(idx) || idx.length === 0) throw new Error('empty index');
-
-        const dates = idx.map(i => i.date).filter(Boolean);
-        const uniqueDates = Array.from(new Set(dates));
-        const lastDate = dates.sort().slice(-1)[0] || '—';
-
-        const files = idx.map(i => i.file).filter(Boolean);
-        let totalCount = 0;
-        const contents = await Promise.all(files.map(async f => {
-          const path = f.startsWith('/') ? f.slice(1) : f;
-          const r = await fetch(path);
-          return r.ok ? r.text() : '';
-        }));
-        contents.forEach(text => {
-          const cleaned = text
-            .replace(/```[\s\S]*?```/g, '')
-            .replace(/`[^`]*`/g, '')
-            .replace(/[#>*_~\-]+/g, '')
-            .replace(/\s+/g, '');
-          totalCount += cleaned.length;
-        });
-
-        typeTerminalValue(activeEl, uniqueDates.length || 0);
-        typeTerminalValue(lastEl, lastDate);
-        typeTerminalValue(totalEl, totalCount);
-      }catch(e){
-        if(activeEl) activeEl.textContent = '—';
-        if(lastEl) lastEl.textContent = '—';
-        if(totalEl) totalEl.textContent = '—';
-      }
-    }
-    loadBlogStats();
-
-    const GITHUB_USER = 'yunli2024';
-    const GITHUB_CACHE_KEY = 'yunli-github-public-stats-v3';
-    const GITHUB_CONTRIBUTIONS_API = `https://github-contributions-api.jogruber.de/v4/${GITHUB_USER}?y=last`;
-    const githubState = {statusKey:'home.github.loading',data:null};
-
-    function githubTranslate(key,replacements = {}){
-      if(window.SiteUI?.t) return window.SiteUI.t(key,replacements);
-      const language = document.documentElement.dataset.language === 'zh' ? 'zh' : 'en';
-      let value = window.PAGE_I18N?.[language]?.[key] ?? window.PAGE_I18N?.en?.[key] ?? key;
-      Object.entries(replacements).forEach(([name,replacement]) => {
-        value = String(value).replaceAll(`{${name}}`,String(replacement));
-      });
-      return value;
-    }
-
-    function renderGithubStatus(){
-      const status = document.getElementById('githubStatus');
-      if(status) status.textContent = githubState.statusKey ? githubTranslate(githubState.statusKey) : '';
-    }
-
-    function readGithubCache(){
-      try{
-        const cached = JSON.parse(localStorage.getItem(GITHUB_CACHE_KEY) || 'null');
-        return cached && cached.data ? cached : null;
-      }catch(error){
-        return null;
-      }
-    }
-
-    function writeGithubCache(data){
-      try{localStorage.setItem(GITHUB_CACHE_KEY,JSON.stringify({savedAt:Date.now(),data}))}catch(error){}
-    }
-
-    function renderGithubHeatmap(contributions = [],total = 0){
-      const heatmap = document.getElementById('githubHeatmap');
-      if(!heatmap) return;
-      const days = Array.isArray(contributions) && contributions.length
-        ? contributions
-        : Array.from({length:371},(_,index) => ({date:'',count:0,level:0,placeholder:true,index}));
-      const fragment = document.createDocumentFragment();
-      days.forEach(day => {
-        const cell = document.createElement('span');
-        cell.className = `github-day${day.placeholder ? ' is-placeholder' : ''}`;
-        cell.dataset.level = String(Math.max(0,Math.min(4,Number(day.level) || 0)));
-        if(!day.placeholder) cell.title = githubTranslate('home.github.day',{date:day.date,count:Number(day.count) || 0});
-        fragment.appendChild(cell);
-      });
-      heatmap.replaceChildren(fragment);
-      heatmap.setAttribute('aria-label',githubTranslate('home.github.heatmapWithTotal',{count:Number(total) || 0}));
-    }
-
-    function renderGithubData(data){
-      githubState.data = data;
-      const profile = data.profile || {};
-      const avatar = document.getElementById('githubAvatar');
-      if(avatar && profile.avatarUrl) avatar.src = profile.avatarUrl;
-      const login = document.getElementById('github-panel-title');
-      if(login) login.textContent = `@${profile.login || GITHUB_USER}`;
-      const location = document.getElementById('githubLocation');
-      if(location) location.textContent = profile.location || 'GitHub';
-      document.getElementById('githubContributions').textContent = Number.isFinite(data.totalContributions) ? data.totalContributions : '—';
-      document.getElementById('githubRepos').textContent = Number.isFinite(profile.publicRepos) ? profile.publicRepos : '—';
-      document.getElementById('githubFollowers').textContent = Number.isFinite(profile.followers) ? profile.followers : '—';
-      document.getElementById('githubStars').textContent = Number.isFinite(data.totalStars) ? data.totalStars : '—';
-      renderGithubHeatmap(data.contributions || [],data.totalContributions);
-      renderGithubStatus();
-    }
-
-    async function fetchGithubJson(url,headers = {}){
-      const response = await fetch(url,{headers});
-      if(!response.ok) throw new Error(`GitHub request failed: ${response.status}`);
-      return response.json();
-    }
-
-    async function loadGithubStats(){
-      const cached = readGithubCache();
-      if(cached && Date.now() - cached.savedAt < 3 * 60 * 60 * 1000){
-        githubState.statusKey = '';
-        renderGithubData(cached.data);
-        return;
-      }
-      if(cached) renderGithubData(cached.data);
-      else renderGithubHeatmap();
-      renderGithubStatus();
-      try{
-        const headers = {Accept:'application/vnd.github+json'};
-        const [profileResult,repositoriesResult,contributionsResult] = await Promise.allSettled([
-          fetchGithubJson(`https://api.github.com/users/${GITHUB_USER}`,headers),
-          fetchGithubJson(`https://api.github.com/users/${GITHUB_USER}/repos?per_page=100&sort=updated`,headers),
-          fetchGithubJson(GITHUB_CONTRIBUTIONS_API)
-        ]);
-        const cachedData = cached?.data || {};
-        const profileSource = profileResult.status === 'fulfilled' ? profileResult.value : null;
-        const repositorySource = repositoriesResult.status === 'fulfilled' && Array.isArray(repositoriesResult.value)
-          ? repositoriesResult.value
-          : null;
-        const contributionSource = contributionsResult.status === 'fulfilled'
-          && Array.isArray(contributionsResult.value?.contributions)
-          ? contributionsResult.value
-          : null;
-        if(!profileSource && !repositorySource && !contributionSource && !cached) throw new Error('GitHub data unavailable');
-        const data = {
-          profile:profileSource ? {
-            login:String(profileSource.login || GITHUB_USER),
-            avatarUrl:String(profileSource.avatar_url || ''),
-            location:String(profileSource.location || ''),
-            publicRepos:Number(profileSource.public_repos),
-            followers:Number(profileSource.followers)
-          } : cachedData.profile || {},
-          totalStars:repositorySource
-            ? repositorySource.reduce((total,repository) => total + (Number(repository.stargazers_count) || 0),0)
-            : cachedData.totalStars,
-          totalContributions:Number(contributionSource?.total?.lastYear ?? cachedData.totalContributions),
-          contributions:Array.isArray(contributionSource?.contributions)
-            ? contributionSource.contributions.map(day => ({date:String(day.date || ''),count:Number(day.count) || 0,level:Number(day.level) || 0}))
-            : cachedData.contributions || []
-        };
-        githubState.statusKey = profileSource && repositorySource && contributionSource ? '' : 'home.github.partial';
-        writeGithubCache(data);
-        renderGithubData(data);
-      }catch(error){
-        if(cached){
-          githubState.statusKey = 'home.github.cached';
-          renderGithubData(cached.data);
-          return;
-        }
-        githubState.statusKey = 'home.github.unavailable';
-        renderGithubStatus();
-      }
-    }
-
-    window.addEventListener('site-language-change',() => {
-      if(githubState.data) renderGithubData(githubState.data);
-      else renderGithubStatus();
-    });
-    loadGithubStats();
-  </script>
-  <script>
-    // Reveal animation on load
-    window.addEventListener('load', () => {
-      document.body.classList.add('reveal');
-      document.body.classList.remove('preload');
-    });
-  </script>
-</body>
+  </body>
 </html>

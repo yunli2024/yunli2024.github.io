@@ -54,6 +54,20 @@ npx.cmd --yes wrangler@4.158.0 d1 execute hot100 --remote --command "ALTER TABLE
 
 Worker 的 `GET /statements/{题号}` 校验登录身份后读取 D1 私有缓存，缺失时拉取上游快照。浏览器也按账号缓存已阅读的题面，已缓存内容可以离线阅读。切换登录状态时，页面清除已展开的题面。来源读取失败时可以原地重试。缓存表中的语言字段保留为 `zh-CN`，以后可按语言扩展，个人记录仍使用稳定题号。
 
+## 主页访客统计
+
+访客页在 Worker 的 `/visitors/`，复用已有 GitHub OAuth 应用和所有者校验。公开的 `/api/visits` 只返回累计人数。受保护的 `/api/visits/report` 提供统计及分页明细。管理员日期按北京时间计算。
+
+部署到已有 Worker 时保留原有配置、绑定和 secrets。在同一账号创建 KV 命名空间（一次即可），将其 ID 填入 `wrangler.toml` 的 `VISIT_IPS` 绑定，按示例补上定时触发器。依次应用可重复执行的迁移、发布 Worker，最后发布主页的统计脚本。
+
+```sh
+npx wrangler@4.158.0 kv namespace create homepage-visit-ips
+npx wrangler@4.158.0 d1 execute hot100 --remote --file visits.sql
+npx wrangler@4.158.0 deploy --keep-vars
+```
+
+IP 只写入带七天到期时间的 KV 值，D1 只保存随机引用、页面、时间和去重摘要。每小时清理七天前的明细，查询时也按七天窗口过滤。浏览器随机标识的摘要用于累计访客数，每日汇总独立保留。可以用同一个浏览器打开英文页、刷新、再打开中文页，确认新增一位访客、三次浏览。后台只有在服务器验证本人会话后才返回记录。
+
 ## 本地验证
 
 从仓库根目录运行 `python -m http.server 8000`，然后访问 `http://localhost:8000/projects.html`。在 Node.js 24 下运行 `node --test workers/hot100/worker.test.mjs` 可验证账号限制、一次性交接、双设备合并及重复提交。正式 Worker 校验 Pages 来源，本地联调可使用独立的 Worker 配置、D1 本地数据库及匹配的 OAuth 回调。

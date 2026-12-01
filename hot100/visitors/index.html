@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>主页访客记录 · 李允臧</title>
+  <link rel="stylesheet" href="./visitors.css">
+  <script type="module" src="./visitors.mjs"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>主页访客记录</h1>
+      <button id="sign-out" hidden>退出登录</button>
+    </header>
+    <p id="status" role="status">正在检查登录状态…</p>
+    <button id="sign-in" hidden>用 GitHub 登录</button>
+    <div id="report" hidden>
+      <section aria-label="访问汇总">
+        <table>
+          <thead><tr><th scope="col">时段</th><th scope="col">访客数</th><th scope="col">浏览量</th><th scope="col">英文页浏览</th><th scope="col">中文页浏览</th></tr></thead>
+          <tbody id="counts"></tbody>
+        </table>
+      </section>
+      <section>
+        <div class="section-heading"><h2>最近 7 天的访问</h2><button id="refresh">刷新</button></div>
+        <table>
+          <thead><tr><th scope="col">北京时间</th><th scope="col">页面</th><th scope="col">公网 IP</th></tr></thead>
+          <tbody id="visits"></tbody>
+        </table>
+        <p id="empty" hidden>最近 7 天还没有访问记录。</p>
+        <button id="more" hidden>加载更早记录</button>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
