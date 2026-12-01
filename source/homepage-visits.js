@@ -6,9 +6,9 @@
   if (location.origin !== 'https://yunli2024.github.io' || !/^\/(zh\/)?(index\.html)?$/.test(location.pathname)) return;
 
   const api = 'https://hot100-sync.12410922.workers.dev/api/visits';
+  const page = location.pathname.startsWith('/zh/') ? '/zh/' : '/';
   const output = footer.querySelector('[data-visitor-count]');
   let identity;
-  let lastPage;
   let displayed = 0;
 
   // Read and create in one transaction so two first-time tabs share the same ID.
@@ -53,10 +53,7 @@
     return null;
   }
 
-  async function visit(force = false) {
-    const page = document.documentElement.lang.startsWith('zh') ? '/zh/' : '/';
-    if (document.prerendering || (!force && lastPage === page)) return;
-    lastPage = page;
+  async function visit() {
     identity ??= typeof crypto.randomUUID === 'function' ? browserId().catch(() => null) : Promise.resolve(null);
     const id = await identity;
     const total = await send(id ? { eventId: crypto.randomUUID(), browserId: id, page } : null);
@@ -66,8 +63,7 @@
       output.removeAttribute('title');
     }
   }
-  document.addEventListener('prerenderingchange', () => visit(), { once: true });
-  window.addEventListener('pageshow', event => { if (event.persisted) visit(true); });
-  window.addEventListener('site-language-change', () => visit());
-  visit();
+  window.addEventListener('pageshow', event => { if (event.persisted) visit(); });
+  if (document.prerendering) document.addEventListener('prerenderingchange', visit, { once: true });
+  else visit();
 })();
