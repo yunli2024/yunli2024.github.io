@@ -34,6 +34,9 @@
     .nav-links a.primary{background:linear-gradient(180deg,var(--accent),#3b82f6);color:#fff}
     section{max-width:960px;margin:20px auto;padding:0 18px}
     footer{padding:28px;text-align:center;color:var(--muted)}
+    .visitor-stats{font-size:.875rem;margin:.4rem auto 0;max-width:36rem}
+    .visitor-stats summary{cursor:pointer} .visitor-stats p{margin:.35rem 0}
+    .visitor-stats [data-visitor-count]{font-variant-numeric:tabular-nums}
     @media(max-width:720px){.hero h1{font-size:22px}}
 
     /* Light theme overrides (uses the .light flag on body) */
@@ -115,6 +118,9 @@
         'home.github.heatmapLabel': 'GitHub contribution activity for the last year',
         'home.github.heatmapWithTotal': '{count} GitHub contributions in the last year',
         'home.github.day': '{date} · {count} contributions',
+        'home.visitors': 'Visitors',
+        'home.visitNotice': 'A random ID in this browser estimates visits across both languages. The site owner can view the page, time and public IP address for seven days. Aggregate counts are kept.',
+        'home.countUnavailable': 'Count unavailable',
         'home.footer': '© Yunli · Home'
       },
       zh: {
@@ -158,11 +164,15 @@
         'home.github.heatmapLabel': '近一年的 GitHub 贡献日历',
         'home.github.heatmapWithTotal': '近一年共有 {count} 次 GitHub 贡献',
         'home.github.day': '{date} · {count} 次贡献',
+        'home.visitors': '访客数',
+        'home.visitNotice': '中英文首页用保存在浏览器里的随机标识估算访客数。站主可以查看最近七天的访问页面、时间和公网 IP，汇总数字长期保留。',
+        'home.countUnavailable': '暂时无法取得访客数',
         'home.footer': '© 云离 · 首页'
       }
     };
   </script>
-  <script src="source/site-ui.js?v=20261012-1" defer></script>
+  <script src="source/site-ui.js?v=20261201-language-entry" defer></script>
+  <script src="source/homepage-visits.js" defer></script>
   <script src="source/typewriter.js?v=20260902-2" defer></script>
 </head>
 <body class="preload page-home">
@@ -325,6 +335,10 @@
 
     <footer>
       <span data-i18n="home.footer">© Yunli · Home</span>
+      <details class="visitor-stats" hidden>
+        <summary><span data-i18n="home.visitors">Visitors</span> <span data-visitor-count data-i18n-title="home.countUnavailable" title="Count unavailable">—</span></summary>
+        <p data-i18n="home.visitNotice">A random ID in this browser estimates visits across both languages. The site owner can view the page, time and public IP address for seven days. Aggregate counts are kept.</p>
+      </details>
     </footer>
   </div>
 

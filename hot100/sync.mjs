@@ -1,3 +1,4 @@
+import { beginLogin, finishLogin, ownerRequest } from './owner-access.mjs';
 import { workerOrigin } from './config.mjs';
 import { applyEdits, emptyState, maxBatch } from './state.mjs';
 
@@ -119,21 +120,7 @@ function schedule(delay = 0) {
   timer = setTimeout(sync, delay);
 }
 
-async function request(path, auth, body) {
-  const headers = { Accept: 'application/json' };
-  if (auth?.token) headers.Authorization = 'Bearer ' + auth.token;
-  if (body) headers['Content-Type'] = 'application/json';
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 15000);
-  const payload = body ? JSON.stringify(body) : undefined;
-  try {
-    const result = await fetch(api + path, { method: body ? 'POST' : 'GET', headers,
-      body: payload, cache: 'no-store', signal: controller.signal,
-      keepalive: path === '/state' && Boolean(payload) && new TextEncoder().encode(payload).length <= 60000 });
-    if (!result.ok) throw Object.assign(new Error('HTTP ' + result.status), { status: result.status });
-    return await result.json();
-  } finally { clearTimeout(timeout); }
-}
+const request = (path, auth, body) => ownerRequest(api, path, auth, body);
 
 async function sync() {
   const auth = session();
@@ -170,17 +157,10 @@ async function sync() {
   }
 }
 
-const base64 = bytes => btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
-
 export async function login() {
   if (!api) return;
-  try {
-    const verifier = base64(crypto.getRandomValues(new Uint8Array(32)));
-    sessionStorage.setItem(verifierKey, verifier);
-    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
-    const params = new URLSearchParams({ challenge: base64(new Uint8Array(hash)), return_to: location.origin + location.pathname });
-    location.assign(api + '/auth/start?' + params);
-  } catch { message = '无法开始登录，请在启用浏览器存储的 HTTPS 页面重试'; emit(); }
+  try { await beginLogin(api, verifierKey); }
+  catch { message = '无法开始登录，请在启用浏览器存储的 HTTPS 页面重试'; emit(); }
 }
 
 export async function logout() {
@@ -205,22 +185,10 @@ function mergeGuest(account) {
 }
 
 export async function initialize() {
-  const params = new URLSearchParams(location.hash.slice(1));
-  if (params.has('ticket') || params.has('loginError')) {
-    history.replaceState(null, '', location.pathname + location.search);
-    try {
-      if (params.has('ticket') && api) {
-        const verifier = sessionStorage.getItem(verifierKey);
-        const auth = await request('/auth/exchange', null, { ticket: params.get('ticket'), verifier });
-        sessionStorage.removeItem(verifierKey);
-        write(authKey, auth);
-        mergeGuest(auth.account);
-      } else {
-        const errors = { owner: '此账号没有访问个人记录的权限', cancelled: '登录已取消', expired: '登录已过期，请重试' };
-        message = errors[params.get('loginError')] || 'GitHub 登录失败，请重试';
-      }
-    } catch { message = '登录未完成，请重新登录'; }
-  }
+  try {
+    const auth = await finishLogin(api, verifierKey);
+    if (auth) write(authKey, auth);
+  } catch (error) { message = error.message; }
   // Completing an interrupted guest migration is safe because each edit has a stable receipt.
   if (active(session())) mergeGuest(session().account);
   window.addEventListener('storage', event => {

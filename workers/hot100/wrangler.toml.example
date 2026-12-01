@@ -18,3 +18,10 @@ run_worker_first = true
 binding = "DB"
 database_name = "hot100"
 database_id = "replace-with-your-d1-database-id"
+
+[[kv_namespaces]]
+binding = "VISIT_IPS"
+id = "replace-with-your-visit-ip-namespace-id"
+
+[triggers]
+crons = ["17 * * * *"]

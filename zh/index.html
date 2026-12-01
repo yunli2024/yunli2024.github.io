@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>云离 · 中文首页</title>
+  <script>
+    const homepage = new URL('../', location.href);
+    homepage.searchParams.set('lang', 'zh');
+    homepage.hash = location.hash;
+    location.replace(homepage);
+  </script>
+</head>
+<body><a href="../?lang=zh">打开中文首页</a></body>
+</html>

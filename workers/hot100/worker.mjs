@@ -1,5 +1,6 @@
 import { applyEdits, emptyState, maxBatch, validEdit } from '../../hot100/state.mjs';
 import { readStatement } from './statements.mjs';
+import { expireVisits, recordVisit, visitorTotal, visitReport } from './visits.mjs';
 
 const seconds = () => Math.floor(Date.now() / 1000);
 const encoder = new TextEncoder();
@@ -8,7 +9,8 @@ const secret = () => base64url(crypto.getRandomValues(new Uint8Array(32)));
 const digest = async text => base64url(new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(text))));
 const tokenShape = /^[A-Za-z0-9_-]{43}$/;
 const json = (data, status = 200) => Response.json(data, { status });
-const readerSites = env => [env.SITE_URL, env.READER_SITE_URL].filter(Boolean);
+const readerSites = env => [env.SITE_URL, env.READER_SITE_URL,
+  env.READER_SITE_URL && new URL('/visitors/', env.READER_SITE_URL).href].filter(Boolean);
 const allowedOrigin = (env, origin) => readerSites(env).some(site => new URL(site).origin === origin);
 
 function redirect(url, cookie) {
@@ -142,8 +144,14 @@ async function route(request, env, upstreamFetch) {
   if (request.method === 'GET' && url.pathname === '/auth/start') return startLogin(url, env);
   if (request.method === 'GET' && url.pathname === '/auth/callback') return callback(request, url, env, upstreamFetch);
   if (request.method === 'POST' && url.pathname === '/auth/exchange') return exchange(await readBody(request), env);
+  if (url.pathname === '/api/visits') {
+    if (request.method === 'POST') return recordVisit(request, env);
+    if (request.method === 'GET') return visitorTotal(env.DB);
+    return json({ error: 'Method not allowed' }, 405);
+  }
+  const reporting = url.pathname === '/api/visits/report';
   const statement = url.pathname.match(/^\/statements\/(\d+)$/);
-  if (!['/state', '/logout'].includes(url.pathname) && !statement) {
+  if (!['/state', '/logout'].includes(url.pathname) && !statement && !reporting) {
     if (env.ASSETS) {
       const asset = await env.ASSETS.fetch(request);
       return new Response(asset.body, asset);
@@ -155,6 +163,7 @@ async function route(request, env, upstreamFetch) {
   const key = await digest(token);
   const session = await env.DB.prepare('SELECT account FROM sessions WHERE digest = ? AND expires > ?').bind(key, seconds()).first();
   if (!session || session.account !== env.OWNER_GITHUB_ID) return json({ error: 'Login required' }, 401);
+  if (reporting) return request.method === 'GET' ? visitReport(url, env) : json({ error: 'Method not allowed' }, 405);
   if (statement) {
     if (request.method !== 'GET') return json({ error: 'Method not allowed' }, 405);
     if (url.searchParams.has('language') && url.searchParams.get('language') !== 'zh-CN') {
@@ -189,4 +198,7 @@ export async function handle(request, env, upstreamFetch = fetch) {
   return response;
 }
 
-export default { fetch: (request, env) => handle(request, env) };
+export default {
+  fetch: (request, env) => handle(request, env),
+  scheduled: (_event, env, ctx) => ctx.waitUntil(expireVisits(env.DB))
+};

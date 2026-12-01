@@ -109,6 +109,13 @@
   ];
 
   let currentLanguage = readPreference(LANGUAGE_KEY, ['en', 'zh'], DEFAULT_LANGUAGE);
+  const entryUrl = new URL(location.href);
+  if (location.pathname === '/' && entryUrl.searchParams.get('lang') === 'zh') {
+    currentLanguage = 'zh';
+    writePreference(LANGUAGE_KEY, currentLanguage);
+    entryUrl.searchParams.delete('lang');
+    history.replaceState(history.state, '', entryUrl);
+  }
   let currentTheme = readPreference(THEME_KEY, ['dark', 'light'], DEFAULT_THEME);
 
   function readPreference(key, allowed, fallback){
