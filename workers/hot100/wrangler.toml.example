@@ -10,7 +10,7 @@ GITHUB_CLIENT_ID = "replace-with-your-oauth-client-id"
 READER_SITE_URL = "https://hot100-sync.12410922.workers.dev/"
 
 [assets]
-directory = "../../hot100"
+directory = "../../apps/hot100"
 binding = "ASSETS"
 run_worker_first = true
 

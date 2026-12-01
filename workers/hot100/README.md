@@ -4,7 +4,7 @@
 
 ## 在 Cloudflare 建库
 
-在 Windows PowerShell 中进入 `D:\homepage\workers\hot100`，运行以下命令。Wrangler 通过 npx 运行，静态网页无需构建。
+在 Windows PowerShell 中进入仓库的 `workers/hot100` 目录，运行以下命令。Wrangler 通过 npx 运行，静态网页无需构建。
 
 ```powershell
 npx.cmd --yes wrangler@4.158.0 login
@@ -34,13 +34,13 @@ npx.cmd --yes wrangler@4.158.0 deploy
 npx.cmd --yes wrangler@4.158.0 secret put GITHUB_CLIENT_SECRET
 ```
 
-在 `hot100/config.mjs` 将 `workerOrigin` 设为上一步部署显示的 Worker 源地址，例如 `https://hot100-sync.12410922.workers.dev`。把静态页面、Projects 入口和这个公开地址一同发布到 GitHub Pages。Client Secret 只保存在 Worker secrets。[Cloudflare secrets](https://developers.cloudflare.com/workers/configuration/secrets/)
+在 `apps/hot100/config.mjs` 将 `workerOrigin` 设为上一步部署显示的 Worker 源地址，例如 `https://hot100-sync.12410922.workers.dev`。把静态页面、Projects 入口和这个公开地址一同发布到 GitHub Pages。Client Secret 只保存在 Worker secrets。[Cloudflare secrets](https://developers.cloudflare.com/workers/configuration/secrets/)
 
 电脑登录后收藏一道题、写备注，并在「我的顺序」拖动它。看到「已同步」后，用手机登录同一个 GitHub 账号检查三项记录。离线修改会在联网后重试。跨设备分别修改不同字段会合并，同一条备注的两个版本以服务端最后收到的编辑为准。页面回到前台时立即拉取，停留在前台时每 20 秒检查一次。
 
 ## Cloudflare 页面入口
 
-Worker 的静态资源绑定同时提供 `https://hot100-sync.12410922.workers.dev/` 入口，资源来自仓库的 `hot100/` 目录。它与 GitHub Pages 使用同一个 D1 数据库，登录后读取相同的个人记录。`READER_SITE_URL` 和 `SITE_URL` 是登录返回地址的完整白名单，OAuth 回调地址仍为 Worker 的 `/auth/callback`。
+Worker 的静态资源绑定同时提供 `https://hot100-sync.12410922.workers.dev/` 入口，资源来自仓库的 `apps/hot100/` 目录。它与 GitHub Pages 使用同一个 D1 数据库，登录后读取相同的个人记录。`READER_SITE_URL` 和 `SITE_URL` 是登录返回地址的完整白名单，OAuth 回调地址仍为 Worker 的 `/auth/callback`。
 
 已部署旧版数据库时，先检查 `PRAGMA table_info(login_attempts)`，仅在缺少 `return_to` 列时执行一次下面的迁移，再部署 Worker：
 
@@ -70,4 +70,4 @@ IP 只写入带七天到期时间的 KV 值，D1 只保存随机引用、页面�
 
 ## 本地验证
 
-从仓库根目录运行 `python -m http.server 8000`，然后访问 `http://localhost:8000/projects.html`。在 Node.js 24 下运行 `node --test workers/hot100/worker.test.mjs` 可验证账号限制、一次性交接、双设备合并及重复提交。正式 Worker 校验 Pages 来源，本地联调可使用独立的 Worker 配置、D1 本地数据库及匹配的 OAuth 回调。
+从仓库根目录运行 `python scripts/site.py serve`，然后访问 `http://localhost:8000/projects.html`。在 Node.js 24 下运行 `node --test workers/hot100/worker.test.mjs` 可验证账号限制、一次性交接、双设备合并及重复提交。正式 Worker 校验 Pages 来源，本地联调可使用独立的 Worker 配置、D1 本地数据库及匹配的 OAuth 回调。

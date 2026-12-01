@@ -1,0 +1,107 @@
+[
+  {
+    "file": "posts/EOE100 地球科学概论 经验帖.md",
+    "title": "EOE100 地球科学概论 经验帖",
+    "date": "2026-01-07",
+    "category": "course",
+    "tags": "course,others",
+    "excerpt": "关于低钙如何用较少的时间拿到高分。"
+  },
+  {
+    "file": "posts/CS203_DSAA_数据结构与算法分析：评教.md",
+    "title": "CS203 数据结构与算法分析 评教",
+    "date": "2026-01-09",
+    "category": "course",
+    "tags": "course,cs,algorithm",
+    "excerpt": "主要是分享学习算法和上DSAA的经验~"
+  },
+  {
+    "file": "posts/STA219_工程概率统计评教.md",
+    "title": "STA219_工程概率统计评教",
+    "date": "2026-01-09",
+    "category": "course",
+    "tags": "course,math,statistic",
+    "excerpt": "针对课程的点评，经验和学习技巧不多"
+  },
+  {
+    "file": "posts/26年1月月度总结.md",
+    "title": "26年1月月度总结",
+    "date": "2026-01-31",
+    "category": "reflection",
+    "tags": "reflection,monthly",
+    "excerpt": "这个月玩玩玩玩玩~"
+  },
+  {
+    "file": "posts/科目四错题.md",
+    "title": "科目四错题",
+    "date": "2026-02-11",
+    "category": "daily-life",
+    "tags": "daily-life,car",
+    "excerpt": "考驾照不容易阿。"
+  },
+  {
+    "file": "posts/计网整理.md",
+    "title": "计网小笔记",
+    "date": "2026-04-06",
+    "category": "course",
+    "tags": "course,computer network",
+    "excerpt": "关于计网的整理，截止4.6只整理到应用层和传输层的前面。"
+  },
+   {
+    "file": "posts/260410-Object Detection：目标检测的前世与今生.md",
+    "title": "目标检测讲座笔记",
+    "date": "2026-04-11",
+    "category": "reflection",
+    "tags": "summary,lecture,object detection,computer vision",
+    "excerpt": "听我导的讲座，记笔记✍️"
+  },
+  {
+    "file": "posts/神秘六月小作文.md",
+    "title": "神秘六月小作文",
+    "date": "2026-06-03",
+    "category": "daily-life",
+    "tags": "haha",
+    "excerpt": "因为一个梦的emo。。。"
+  },
+  {
+    "file": "posts/算法设计与分析评教.md",
+    "title": "算法设计与分析评教",
+    "date": "2026-07-04",
+    "category": "course",
+    "tags": "course,cs,algorithm",
+    "excerpt": "一些ADA的课程体验"
+  },
+  {
+    "file": "posts/26Spring学期总结.md",
+    "title": "26Spring学期总结",
+    "date": "2026-07-09",
+    "category": "reflection",
+    "tags": "reflection,semester",
+    "excerpt": "这个学期令人感慨。"
+  },
+  {
+    "file": "posts/只需静静等待.md",
+    "title": "只需静静等待",
+    "date": "2026-08-16",
+    "category": "reflection",
+    "tags": "reflection",
+    "excerpt": "不急不急"
+  },
+  {
+    "file": "posts/NUS SoC SWS 小记.md",
+    "title": "NUS SoC SWS 小记",
+    "date": "2026-09-03",
+    "category": "daily-life",
+    "tags": "daily-life,NUS,travel",
+    "excerpt": "记录这个在NUS的夏天。"
+  },
+  {
+    "file": "posts/今日立冬.md",
+    "title": "今日立冬",
+    "date": "2026-11-07",
+    "category": "daily-life",
+    "tags": "daily-life,随笔,立冬",
+    "excerpt": "毕竟冬天还很长，而我还有一颗炽热的心。"
+  }
+
+]
