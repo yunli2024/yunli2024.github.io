@@ -1,4 +1,4 @@
-import { problems } from '../../hot100/catalog.mjs';
+import { problems } from '../../apps/hot100/catalog.mjs';
 
 export const sourceCommit = '8c8da55de17fd7ce04f0cc3f84cf82fc56e7e3d1';
 

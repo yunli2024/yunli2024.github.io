@@ -1,4 +1,4 @@
-import { applyEdits, emptyState, maxBatch, validEdit } from '../../hot100/state.mjs';
+import { applyEdits, emptyState, maxBatch, validEdit } from '../../apps/hot100/state.mjs';
 import { readStatement } from './statements.mjs';
 import { expireVisits, recordVisit, visitorTotal, visitReport } from './visits.mjs';
 
