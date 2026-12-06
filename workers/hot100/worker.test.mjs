@@ -40,13 +40,15 @@ function database() {
 
 function fixture(fetchSource, overrides = {}) {
   const env = { DB: database(), SITE_URL: site, OWNER_GITHUB_ID: '42', GITHUB_CLIENT_ID: 'test-id', GITHUB_CLIENT_SECRET: 'test-secret', ...overrides };
-  return async function call(path, { token, body, cookie, ip, requestOrigin = origin, userId = 42 } = {}) {
+  return async function call(path, { token, body, cookie, ip, cf, contentType = 'application/json',
+    requestOrigin = origin, userId = 42 } = {}) {
     const headers = new Headers({ Origin: requestOrigin });
     if (token) headers.set('Authorization', 'Bearer ' + token);
     if (cookie) headers.set('Cookie', cookie);
     if (ip) headers.set('CF-Connecting-IP', ip);
-    if (body) headers.set('Content-Type', 'application/json');
+    if (body) headers.set('Content-Type', contentType);
     const request = new Request(api + path, { headers, method: body ? 'POST' : 'GET', body: body ? JSON.stringify(body) : undefined });
+    if (cf) request.cf = cf;
     return handle(request, env, async (url, init) => {
       if (url.startsWith('https://raw.githubusercontent.com/')) return fetchSource(url, init);
       if (url.endsWith('/access_token')) {
@@ -293,6 +295,68 @@ test('visit details use the owner-only OAuth handoff; collection accepts only ho
   assert.equal((await call('/api/visits/report', { token })).status, 401);
 });
 
+test('the owner can label past and future visits from a browser, independently of its IP', async () => {
+  const { call } = visitFixture();
+  const browserId = crypto.randomUUID();
+  const other = crypto.randomUUID();
+  const sameIP = '192.0.2.14';
+  const report = async (token, visitor) => (await call('/api/visits/report?visitor=' + visitor, { token })).json();
+  const label = (token, owner) => call('/api/visits/owner-browser', { token, body: { browserId, owner } });
+  await call('/api/visits', { body: newVisit(browserId), ip: sameIP });
+  await call('/api/visits', { body: newVisit(other), ip: sameIP });
+  assert.equal((await label(undefined, true)).status, 401);
+  const token = await login(call);
+  assert.equal((await label(token, 'true')).status, 400);
+  assert.equal((await label(token, true)).status, 200);
+  assert.equal((await label(token, true)).status, 200);
+  await call('/api/visits', { body: newVisit(browserId, '/zh/'), ip: '2001:db8::8' });
+  const all = await report(token, 'all');
+  assert.deepEqual(all.visits.map(v => v.owner), [true, false, true]);
+  assert.deepEqual((await report(token, 'owner')).visits.map(v => v.ip), ['2001:db8::8', sameIP]);
+  assert.deepEqual((await report(token, 'other')).visits.map(v => [v.owner, v.ip]), [[false, sameIP]]);
+  assert.equal((await report(token, 'other')).total.views, 3);
+  assert.equal((await call('/api/visits/report?visitor=invalid', { token })).status, 400);
+  assert.ok(all.visits.every(v => !('browserId' in v) && !('browserHash' in v)));
+  assert.equal((await label(token, false)).status, 200);
+  assert.deepEqual((await report(token, 'owner')).visits, []);
+  assert.equal((await report(token, 'other')).visits.length, 3);
+});
+
+test('edge location and monotonic visible time enrich visits without incrementing the counters', async () => {
+  const { call, db, kv } = visitFixture();
+  const event = newVisit(crypto.randomUUID());
+  const cf = { country: 'IS', region: 'Capital Region', city: 'Reykjavík', asn: 56704, asOrganization: 'Farice ehf' };
+  const update = (body, visibleMs) => call('/api/visits', { body: { ...body, visibleMs }, contentType: 'text/plain;charset=UTF-8' });
+  assert.equal((await update(event, 200)).status, 204);
+  assert.deepEqual(await (await call('/api/visits')).json(), { visitors: 0 });
+  await call('/api/visits', { body: { ...event, city: 'Forged' }, cf, ip: '2001:db8::42' });
+  await call('/api/visits', { body: event, cf: { city: 'Retry' } });
+  assert.equal((await update(event, -1)).status, 400);
+  assert.equal((await update(event, '1800')).status, 400);
+  assert.equal((await update(event, 604800001)).status, 400);
+  assert.equal((await update(event, 1800)).status, 204);
+  assert.equal((await update(event, 600)).status, 204);
+  assert.equal((await update({ ...event, page: '/zh/' }, 10000)).status, 204);
+  const token = await login(call);
+  const read = async () => (await call('/api/visits/report', { token })).json();
+  const report = await read();
+  assert.deepEqual(report.total, { visitors: 1, views: 1, enViews: 1, zhViews: 0 });
+  assert.equal(kv.size, 1);
+  assert.equal(report.visits[0].ip, '2001:db8::42');
+  assert.deepEqual(report.visits[0].location, { country: 'IS', region: 'Capital Region', city: 'Reykjavík' });
+  assert.equal(report.visits[0].asn, 56704);
+  assert.equal(report.visits[0].network, 'Farice ehf');
+  assert.equal(report.visits[0].visibleMs, 1800);
+
+  // Existing installations have visit rows created before detail capture was enabled.
+  await db.prepare('INSERT INTO homepage_visits (receipt, browser_hash, page, visited_at) VALUES (?, ?, ?, ?)')
+    .bind('old-receipt', 'old-browser', '/zh/', Math.floor(Date.now() / 1000)).run();
+  const old = (await read()).visits[0];
+  assert.equal(old.location, null);
+  assert.equal(old.network, null);
+  assert.equal(old.visibleMs, null);
+});
+
 test('Beijing day boundary, seven-day IP expiry and cleanup preserve lifetime and daily aggregates', async t => {
   const { call, db, kv } = visitFixture();
   const start = Date.parse('2026-12-01T15:59:59Z');
@@ -313,6 +377,7 @@ test('Beijing day boundary, seven-day IP expiry and cleanup preserve lifetime an
   assert.equal((await report()).visits.length, 1);
   await expireVisits(db);
   assert.equal((await db.prepare('SELECT count(*) AS n FROM homepage_visits').first()).n, 1);
+  assert.equal((await db.prepare('SELECT count(*) AS n FROM homepage_visit_details').first()).n, 1);
   now += 1000;
   await expireVisits(db);
   assert.equal((await report()).visits.length, 0);

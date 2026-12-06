@@ -18,6 +18,14 @@
     <p id="status" role="status">正在检查登录状态…</p>
     <button id="sign-in" hidden>用 GitHub 登录</button>
     <div id="report" hidden>
+      <section aria-label="本人浏览器">
+        <div class="controls">
+          <button id="mark-browser">将此浏览器标记为本人</button>
+          <button id="unmark-browser">取消此浏览器的标记</button>
+        </div>
+        <p id="browser-status" class="hint" role="status"></p>
+        <p class="hint">每个常用浏览器标记一次，最近 7 天匹配的记录也会显示为本人。未标记的记录归为其他访客。</p>
+      </section>
       <section aria-label="访问汇总">
         <table>
           <thead><tr><th scope="col">时段</th><th scope="col">访客数</th><th scope="col">浏览量</th><th scope="col">英文页浏览</th><th scope="col">中文页浏览</th></tr></thead>
@@ -25,11 +33,29 @@
         </table>
       </section>
       <section>
-        <div class="section-heading"><h2>最近 7 天的访问</h2><button id="refresh">刷新</button></div>
-        <table>
-          <thead><tr><th scope="col">北京时间</th><th scope="col">页面</th><th scope="col">公网 IP</th></tr></thead>
-          <tbody id="visits"></tbody>
-        </table>
+        <div class="section-heading">
+          <h2>最近 7 天的访问</h2>
+          <div class="controls">
+            <label for="visitor-filter">访问类别</label>
+            <select id="visitor-filter">
+              <option value="all">全部</option>
+              <option value="owner">本人</option>
+              <option value="other">其他访客</option>
+            </select>
+            <button id="refresh">刷新</button>
+          </div>
+        </div>
+        <p class="hint">属地按出口 IP 估算。页面切到后台时暂停计时。</p>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="访问明细">
+          <table class="visit-table">
+            <thead><tr>
+              <th scope="col">北京时间</th><th scope="col">页面</th><th scope="col">类别</th>
+              <th scope="col">公网 IP</th><th scope="col">IP 属地</th><th scope="col">网络</th>
+              <th scope="col">可见停留</th>
+            </tr></thead>
+            <tbody id="visits"></tbody>
+          </table>
+        </div>
         <p id="empty" hidden>最近 7 天还没有访问记录。</p>
         <button id="more" hidden>加载更早记录</button>
       </section>

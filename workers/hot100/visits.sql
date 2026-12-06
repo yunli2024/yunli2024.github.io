@@ -8,6 +8,22 @@ CREATE TABLE IF NOT EXISTS homepage_visits (
 );
 CREATE INDEX IF NOT EXISTS homepage_visits_time ON homepage_visits (visited_at);
 
+CREATE TABLE IF NOT EXISTS homepage_visit_details (
+  visit_id INTEGER PRIMARY KEY REFERENCES homepage_visits (id) ON DELETE CASCADE,
+  country TEXT,
+  region TEXT,
+  city TEXT,
+  asn INTEGER,
+  network TEXT,
+  visible_ms INTEGER CHECK (visible_ms >= 0)
+);
+
+CREATE TABLE IF NOT EXISTS homepage_owner_browsers (
+  account TEXT NOT NULL,
+  browser_hash TEXT NOT NULL,
+  PRIMARY KEY (account, browser_hash)
+) WITHOUT ROWID;
+
 CREATE TABLE IF NOT EXISTS homepage_seen (
   period TEXT NOT NULL,
   browser_hash TEXT NOT NULL,

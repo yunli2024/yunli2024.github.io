@@ -1,6 +1,6 @@
 import { applyEdits, emptyState, maxBatch, validEdit } from '../../apps/hot100/state.mjs';
 import { readStatement } from './statements.mjs';
-import { expireVisits, recordVisit, visitorTotal, visitReport } from './visits.mjs';
+import { expireVisits, recordVisit, setOwnerBrowser, visitorTotal, visitReport } from './visits.mjs';
 
 const seconds = () => Math.floor(Date.now() / 1000);
 const encoder = new TextEncoder();
@@ -150,8 +150,9 @@ async function route(request, env, upstreamFetch) {
     return json({ error: 'Method not allowed' }, 405);
   }
   const reporting = url.pathname === '/api/visits/report';
+  const ownerBrowser = url.pathname === '/api/visits/owner-browser';
   const statement = url.pathname.match(/^\/statements\/(\d+)$/);
-  if (!['/state', '/logout'].includes(url.pathname) && !statement && !reporting) {
+  if (!['/state', '/logout'].includes(url.pathname) && !statement && !reporting && !ownerBrowser) {
     if (env.ASSETS) {
       const asset = await env.ASSETS.fetch(request);
       return new Response(asset.body, asset);
@@ -164,6 +165,7 @@ async function route(request, env, upstreamFetch) {
   const session = await env.DB.prepare('SELECT account FROM sessions WHERE digest = ? AND expires > ?').bind(key, seconds()).first();
   if (!session || session.account !== env.OWNER_GITHUB_ID) return json({ error: 'Login required' }, 401);
   if (reporting) return request.method === 'GET' ? visitReport(url, env) : json({ error: 'Method not allowed' }, 405);
+  if (ownerBrowser) return request.method === 'POST' ? setOwnerBrowser(env.DB, session.account, await readBody(request)) : json({ error: 'Method not allowed' }, 405);
   if (statement) {
     if (request.method !== 'GET') return json({ error: 'Method not allowed' }, 405);
     if (url.searchParams.has('language') && url.searchParams.get('language') !== 'zh-CN') {
